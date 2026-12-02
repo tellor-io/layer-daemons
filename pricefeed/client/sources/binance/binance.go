@@ -3,6 +3,7 @@ package binance
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/tellor-io/layer-daemons/pricefeed/client/sources"
 	"github.com/tellor-io/layer-daemons/pricefeed/types"
@@ -49,6 +50,18 @@ func BinancePriceFunction(
 	err = json.NewDecoder(response.Body).Decode(&binanceTickers)
 	if err != nil {
 		return nil, nil, err
+	}
+
+	// Config tickers may be wrapped in quotes (e.g. "\"BTCUSDT\""), while the API returns plain
+	// symbols. Map each symbol to its config ticker so lookups and result keys match the config.
+	symbolToTicker := make(map[string]string, len(tickerToExponent))
+	for ticker := range tickerToExponent {
+		symbolToTicker[strings.Trim(ticker, `"`)] = ticker
+	}
+	for i := range binanceTickers {
+		if ticker, ok := symbolToTicker[binanceTickers[i].Pair]; ok {
+			binanceTickers[i].Pair = ticker
+		}
 	}
 
 	return sources.GetMedianPricesFromTickers(
