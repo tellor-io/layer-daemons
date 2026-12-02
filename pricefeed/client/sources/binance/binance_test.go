@@ -202,6 +202,37 @@ func TestBinancePriceFunction_Mixed(t *testing.T) {
 				ETHUSDC_TICKER: uint64(1_780_250_000),
 			},
 		},
+		"Success - quoted ticker in config": {
+			responseJsonString: BtcResponseString,
+			exponentMap:        map[string]int32{`"BTCUSDT"`: constants.BtcUsdExponent},
+			expectedPriceMap: map[string]uint64{
+				`"BTCUSDT"`: uint64(2_794_470_000),
+			},
+		},
+		"Success - quoted and unquoted tickers in config": {
+			responseJsonString: BtcAndEthResponseString,
+			exponentMap: map[string]int32{
+				`"BTCUSDT"`:    constants.BtcUsdExponent,
+				ETHUSDC_TICKER: constants.EthUsdExponent,
+			},
+			expectedPriceMap: map[string]uint64{
+				`"BTCUSDT"`:    uint64(2_794_470_000),
+				ETHUSDC_TICKER: uint64(1_780_250_000),
+			},
+		},
+		"Unavailable - quoted ticker missing from response": {
+			responseJsonString: EthResponseString,
+			exponentMap: map[string]int32{
+				`"BTCUSDT"`:    constants.BtcUsdExponent,
+				ETHUSDC_TICKER: constants.EthUsdExponent,
+			},
+			expectedPriceMap: map[string]uint64{
+				ETHUSDC_TICKER: uint64(1_780_250_000),
+			},
+			expectedUnavailableMap: map[string]error{
+				`"BTCUSDT"`: errors.New(`no listing found for ticker "BTCUSDT"`),
+			},
+		},
 	}
 
 	for name, tc := range tests {
